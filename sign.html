@@ -1,0 +1,79 @@
+<!doctype html>
+<html lang="pl">
+<head>
+  <meta charset="UTF-8">
+  <meta http-equiv="Content-Type" content="text/html; charset=UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Legal Tech Contracting System</title>
+  <link rel="stylesheet" href="./assets/css/style.css">
+</head>
+<body>
+  <div class="header">
+    <div class="wrap">
+      <div class="brand"><div class="logo"></div> Legal Tech Contracting System</div>
+      <div class="nav">
+        <a href="./index.html">Start</a>
+        <a href="./generate.html">Generator</a>
+        <a href="./review.html">Ryzyka</a>
+        <a href="./editor.html">Edycja</a>
+        <a href="./sign.html">Podpis</a>
+        <a href="./report.html">Raport DD</a>
+        <a href="./payment.html">Płatność</a>
+      </div>
+    </div>
+  </div>
+  <div class="container">
+    
+<h1>Podpis i PDF</h1>
+<div class="card">
+  <canvas id="pad" width="600" height="180" style="background:#0a1225;border:1px dashed #23324b;border-radius:8px"></canvas>
+  <div class="grid">
+    <button class="btn" id="clr">Wyczyść</button>
+    <button class="btn secondary" id="savepdf">Pobierz PDF</button>
+    <button class="btn tertiary" id="saveaudit">Pobierz audit.json</button>
+  </div>
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/html2canvas@1.4.1/dist/html2canvas.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/jspdf@2.5.1/dist/jspdf.umd.min.js"></script>
+<script>
+const canvas = document.getElementById('pad'); const ctx = canvas.getContext('2d');
+let drawing=false;
+canvas.addEventListener('mousedown', e=>{drawing=true; ctx.moveTo(e.offsetX,e.offsetY)});
+canvas.addEventListener('mouseup', ()=>drawing=false);
+canvas.addEventListener('mousemove', e=>{ if(!drawing) return; ctx.lineTo(e.offsetX,e.offsetY); ctx.strokeStyle='#22c55e'; ctx.lineWidth=2; ctx.stroke();});
+document.getElementById('clr').onclick=()=>{ ctx.clearRect(0,0,canvas.width,canvas.height); };
+
+document.getElementById('savepdf').onclick = async ()=>{
+  const txt = localStorage.getItem('ltcs_doc_text_edited') || localStorage.getItem('ltcs_doc_text_original') || '(brak)';
+  const node = document.createElement('div'); node.className='preview'; node.style.whiteSpace='pre-wrap'; node.textContent=txt;
+  document.body.appendChild(node);
+  const shot = await html2canvas(node,{scale:2});
+  document.body.removeChild(node);
+  const sig = canvas.toDataURL('image/png');
+  const { jsPDF } = window.jspdf; const pdf = new jsPDF({unit:'pt',format:'a4'});
+  const img = shot.toDataURL('image/png'); const pageW = pdf.internal.pageSize.getWidth();
+  const props = pdf.getImageProperties(img); const ratio = pageW/props.width;
+  pdf.addImage(img,'PNG',20,20,props.width*ratio-40,props.height*ratio);
+  pdf.addPage(); pdf.text("Podpis:", 40, 60); pdf.addImage(sig,'PNG',40,80,400,120);
+  pdf.save('LTCS_umowa_podpisana.pdf');
+};
+
+document.getElementById('saveaudit').onclick = ()=>{
+  const audit = {
+    when: new Date().toISOString(),
+    type: localStorage.getItem('ltcs_doc_type')||'NDA',
+    meta: JSON.parse(localStorage.getItem('ltcs_doc_meta')||'{}'),
+    attachments: JSON.parse(localStorage.getItem('ltcs_attachments')||'[]'),
+    original: (localStorage.getItem('ltcs_doc_text_original')||'').slice(0,5000),
+    edited: (localStorage.getItem('ltcs_doc_text_edited')||'').slice(0,5000)
+  };
+  const blob = new Blob([JSON.stringify(audit,null,2)], {type:'application/json;charset=utf-8'});
+  const a = document.createElement('a'); a.href=URL.createObjectURL(blob); a.download='audit.json'; a.click();
+};
+</script>
+
+  </div>
+  <div class="footer">© 2025 LTCS • Demo • Wszystkie prawa zastrzeżone</div>
+</body>
+</html>

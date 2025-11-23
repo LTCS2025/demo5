@@ -1,0 +1,67 @@
+<!doctype html>
+<html lang="pl">
+<head>
+  <meta charset="UTF-8">
+  <meta http-equiv="Content-Type" content="text/html; charset=UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Legal Tech Contracting System</title>
+  <link rel="stylesheet" href="./assets/css/style.css">
+</head>
+<body>
+  <div class="header">
+    <div class="wrap">
+      <div class="brand"><div class="logo"></div> Legal Tech Contracting System</div>
+      <div class="nav">
+        <a href="./index.html">Start</a>
+        <a href="./generate.html">Generator</a>
+        <a href="./review.html">Ryzyka</a>
+        <a href="./editor.html">Edycja</a>
+        <a href="./sign.html">Podpis</a>
+        <a href="./report.html">Raport DD</a>
+        <a href="./payment.html">Płatność</a>
+      </div>
+    </div>
+  </div>
+  <div class="container">
+    
+<h1>Płatność – demo (GitHub Pages)</h1>
+<div class="card">
+  <h2>Tryb B: Stripe.js + Price ID</h2>
+  <div class="grid">
+    <div><label>Publishable key (test)</label><input id="pubkey" value="pk_test_123" /></div>
+    <div><label>Price ID</label><input id="price" placeholder="price_..." /></div>
+  </div>
+  <button class="btn secondary" id="pay_price">Zapłać z użyciem Price ID</button>
+  <p class="small" id="msg_price"></p>
+</div>
+<div class="card">
+  <h2>Tryb C: Payment Link</h2>
+  <label>URL Payment Link</label><input id="plink" placeholder="https://buy.stripe.com/test_..." />
+  <button class="btn tertiary" id="pay_link">Przejdź do Payment Link</button>
+</div>
+<script src="https://js.stripe.com/v3/"></script>
+<script>
+  const btnPrice = document.getElementById('pay_price');
+  const msgB = document.getElementById('msg_price');
+  btnPrice.onclick = async () => {
+    const key = document.getElementById('pubkey').value.trim();
+    const price = document.getElementById('price').value.trim();
+    if (!key || !price){ msgB.textContent = "Uzupełnij Publishable key i Price ID."; return; }
+    const stripe = Stripe(key);
+    const base = window.location.origin + window.location.pathname.replace(/\/[^\/]*$/, '/');
+    const { error } = await stripe.redirectToCheckout({
+      lineItems: [{ price, quantity: 1 }], mode: 'payment',
+      successUrl: base + 'success.html', cancelUrl: base + 'cancel.html'
+    });
+    if (error) msgB.textContent = error.message || "Błąd Stripe.js";
+  };
+  document.getElementById('pay_link').onclick = () => {
+    const url = document.getElementById('plink').value.trim();
+    if (url) window.location.href = url;
+  };
+</script>
+
+  </div>
+  <div class="footer">© 2025 LTCS • Demo • Wszystkie prawa zastrzeżone</div>
+</body>
+</html>

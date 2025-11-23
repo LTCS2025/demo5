@@ -1,0 +1,100 @@
+<!doctype html>
+<html lang="pl">
+<head>
+  <meta charset="UTF-8">
+  <meta http-equiv="Content-Type" content="text/html; charset=UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Legal Tech Contracting System</title>
+  <link rel="stylesheet" href="./assets/css/style.css">
+</head>
+<body>
+  <div class="header">
+    <div class="wrap">
+      <div class="brand"><div class="logo"></div> Legal Tech Contracting System</div>
+      <div class="nav">
+        <a href="./index.html">Start</a>
+        <a href="./generate.html">Generator</a>
+        <a href="./review.html">Ryzyka</a>
+        <a href="./editor.html">Edycja</a>
+        <a href="./sign.html">Podpis</a>
+        <a href="./report.html">Raport DD</a>
+        <a href="./payment.html">Płatność</a>
+      </div>
+    </div>
+  </div>
+  <div class="container">
+    
+<h1>Przegląd ryzyk</h1>
+<div class="card">
+  <button class="btn" id="recalc">Przeanalizuj ponownie</button>
+  <a class="btn secondary" href="./editor.html">Edytuj postanowienia →</a>
+  <button class="btn tertiary" id="export">Eksportuj checklistę do PDF</button>
+</div>
+<div class="card">
+  <h3>Ryzyka</h3>
+  <div id="risks" class="preview"></div>
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/html2canvas@1.4.1/dist/html2canvas.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/jspdf@2.5.1/dist/jspdf.umd.min.js"></script>
+<script>
+function riskList(type, meta, text){
+  const R = {
+    NDA: [
+      "Definicja informacji poufnych — czy nie jest zbyt szeroka?",
+      "Wyłączenia z poufności — adekwatne?",
+      "Okres poufności = " + (meta.term_years || '—') + " lata.",
+      "Kara umowna = " + (meta.penalty_pln || '—') + " PLN — proporcjonalność.",
+      "Jurysdykcja (jeśli jest w edycji) = " + (meta.jurisdiction || '—') + ".",
+      "RODO/powierzenie – jeśli dotyczy."
+    ],
+    ZLECENIE: [
+      "Ryzyko stosunku pracy vs zlecenie.",
+      "Prawa autorskie do rezultatów.",
+      "Terminy i poprawki – raport do " + (meta.hours_report_day || '—') + " dnia miesiąca.",
+      "Wynagrodzenie/termin płatności.",
+      "RODO/powierzenie – jeśli dotyczy."
+    ]
+  };
+  const warn = [];
+  const L = (text||'').toLowerCase();
+  function has(p){ try{ return new RegExp(p,'i').test(text||''); }catch(e){ return false; } }
+  if (L.includes('bezterminow') || has('bezterminow(a|y|o)')) warn.push('Bezterminowy obowiązek – rozważ limit.');
+  if (L.includes('nieograniczona odpowiedzialność') || has('nieograniczon')) warn.push('„Nieograniczona odpowiedzialność” – rozważ limit (cap).');
+  if (has('kara\s*umowna\s*[:=]?\s*(\d{6,})')) warn.push('Bardzo wysoka kara – sprawdź proporcjonalność.');
+  if (has('dane osobowe|rodo') && !has('powierzen|art\. 28|umow[aey]\s*powierzenia')) warn.push('RODO bez jasnego powierzenia (art. 28).');
+  const base = (R[type]||[]).slice();
+  return base.concat(warn.map(w=>'⚠ '+w));
+}
+
+function render(){
+  const type = localStorage.getItem('ltcs_doc_type')||'NDA';
+  const meta = JSON.parse(localStorage.getItem('ltcs_doc_meta')||'{}');
+  const edited = localStorage.getItem('ltcs_doc_text_edited');
+  const orig = localStorage.getItem('ltcs_doc_text_original')||'';
+  const txt = edited || orig;
+  const list = riskList(type, meta, txt);
+  const ul = document.createElement('ul');
+  list.forEach(r=>{ const li=document.createElement('li'); li.textContent=r; ul.appendChild(li); });
+  const wrap = document.getElementById('risks'); wrap.innerHTML=''; wrap.appendChild(ul);
+}
+render();
+
+document.getElementById('recalc').onclick = render;
+document.getElementById('export').onclick = async ()=>{
+  const node = document.getElementById('risks');
+  const shot = await html2canvas(node,{scale:2});
+  const { jsPDF } = window.jspdf;
+  const pdf = new jsPDF({unit:'pt',format:'a4'});
+  const img = shot.toDataURL('image/png');
+  const pageW = pdf.internal.pageSize.getWidth();
+  const props = pdf.getImageProperties(img); const ratio = pageW/props.width;
+  pdf.addImage(img,'PNG',20,20,props.width*ratio-40,props.height*ratio);
+  pdf.save('LTCS_checklista_ryzyk.pdf');
+};
+</script>
+
+  </div>
+  <div class="footer">© 2025 LTCS • Demo • Wszystkie prawa zastrzeżone</div>
+</body>
+</html>

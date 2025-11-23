@@ -1,0 +1,83 @@
+<!doctype html>
+<html lang="pl">
+<head>
+  <meta charset="UTF-8">
+  <meta http-equiv="Content-Type" content="text/html; charset=UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Legal Tech Contracting System</title>
+  <link rel="stylesheet" href="./assets/css/style.css">
+</head>
+<body>
+  <div class="header">
+    <div class="wrap">
+      <div class="brand"><div class="logo"></div> Legal Tech Contracting System</div>
+      <div class="nav">
+        <a href="./index.html">Start</a>
+        <a href="./generate.html">Generator</a>
+        <a href="./review.html">Ryzyka</a>
+        <a href="./editor.html">Edycja</a>
+        <a href="./sign.html">Podpis</a>
+        <a href="./report.html">Raport DD</a>
+        <a href="./payment.html">Płatność</a>
+      </div>
+    </div>
+  </div>
+  <div class="container">
+    
+<h1>Edycja postanowień + Diff</h1>
+<div class="card">
+  <div class="grid">
+    <div><h3>Wersja bazowa</h3><textarea id="orig"></textarea></div>
+    <div><h3>Wersja edytowana</h3><textarea id="edit"></textarea></div>
+  </div>
+</div>
+<div class="card">
+  <button class="btn" id="showdiff">Pokaż różnice</button>
+  <button class="btn secondary" id="save">Zapisz edytowaną wersję</button>
+  <button class="btn tertiary" id="pdf">Eksportuj edytowaną do PDF</button>
+</div>
+<div class="card">
+  <h3>Różnice</h3>
+  <div id="diff" class="preview"></div>
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/diff-match-patch@1.0.5/index.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/html2canvas@1.4.1/dist/html2canvas.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/jspdf@2.5.1/dist/jspdf.umd.min.js"></script>
+<script>
+const orig = document.getElementById('orig');
+const edit = document.getElementById('edit');
+const base = localStorage.getItem('ltcs_doc_text_original')||'';
+const edited = localStorage.getItem('ltcs_doc_text_edited')||base;
+orig.value = base;
+edit.value = edited;
+
+document.getElementById('showdiff').onclick = ()=>{
+  const dmp = new diff_match_patch();
+  const diffs = dmp.diff_main(orig.value, edit.value);
+  dmp.diff_cleanupSemantic(diffs);
+  document.getElementById('diff').innerHTML = dmp.diff_prettyHtml(diffs);
+};
+
+document.getElementById('save').onclick = ()=>{
+  localStorage.setItem('ltcs_doc_text_edited', edit.value);
+  alert('Zapisano wersję edytowaną.');
+};
+
+document.getElementById('pdf').onclick = async ()=>{
+  const tmp = document.createElement('div');
+  tmp.className='preview'; tmp.style.whiteSpace='pre-wrap'; tmp.textContent = edit.value;
+  document.body.appendChild(tmp);
+  const shot = await html2canvas(tmp,{scale:2}); document.body.removeChild(tmp);
+  const { jsPDF } = window.jspdf; const pdf = new jsPDF({unit:'pt',format:'a4'});
+  const img = shot.toDataURL('image/png'); const pageW = pdf.internal.pageSize.getWidth();
+  const props = pdf.getImageProperties(img); const ratio = pageW/props.width;
+  pdf.addImage(img,'PNG',20,20,props.width*ratio-40,props.height*ratio);
+  pdf.save('LTCS_tekst_edycja.pdf');
+};
+</script>
+
+  </div>
+  <div class="footer">© 2025 LTCS • Demo • Wszystkie prawa zastrzeżone</div>
+</body>
+</html>
